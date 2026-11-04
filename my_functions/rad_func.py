@@ -4,6 +4,7 @@ import numpy as np
 #from metpy.calc import lcl as calculate_lcl, dewpoint_from_relative_humidity
 #from metpy.units import units
 import pandas as pd
+from . import inversion_func as ivf
 
 
 def total_cloud_cover(cc, low_plev, high_plev):
@@ -117,3 +118,20 @@ def pdf(data, iterate_dim: str = 'rotation'):
                           coords={iterate_dim: data.coords[iterate_dim], 'crh': crh})
         
     return pdf_da
+
+
+
+def area_fraction_hist(crh, bins):
+    """
+    Area-weighted histogram of column relative humidity.
+
+    crh:  CRH field with a 'lat' dimension (may include time, lon)
+    bins: bin edges, e.g. np.linspace(0, 1, 101)
+    Returns: area fraction per bin; bins sum to 1.
+    """
+    w = np.cos(np.deg2rad(crh.lat)).broadcast_like(crh)
+    v = crh.values.ravel()
+    wv = w.values.ravel()
+    ok = np.isfinite(v)
+    h, _ = np.histogram(v[ok], bins=bins, weights=wv[ok])
+    return h / h.sum()
